@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Test Case Reviewer — AI-Powered</title>
+<meta name="description" content="AI-Powered QA Test Case Review Tool with Missing Scenario Detection and TFS CSV Export">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; min-height: 100vh; background: #f1f5f9; color: #1e293b; }
+  ::placeholder { color: #94a3b8; }
+
+  .header { background: #4f46e5; padding: 20px 24px; color: white; }
+  .header-inner { max-width: 920px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header h1 { font-size: 22px; font-weight: 800; }
+  .header p { font-size: 12px; opacity: 0.8; margin-top: 3px; }
+
+  .api-key-btn { padding: 8px 16px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: white; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.2s; }
+  .api-key-btn:hover { background: rgba(255,255,255,0.2); }
+  .api-key-btn.set { border-color: #4ade80; background: rgba(74,222,128,0.15); }
+
+  .main { max-width: 920px; margin: 0 auto; padding: 24px 16px; }
+  .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .card-title { font-size: 16px; font-weight: 700; margin-bottom: 20px; color: #1e293b; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: #64748b; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .field label .opt { color: #94a3b8; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .field input, .field textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px; outline: none; background: #fafbfc; transition: border-color 0.2s; }
+  .field input:focus, .field textarea:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.08); }
+  .field textarea { resize: vertical; line-height: 1.6; }
+  .field .mono { font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.5; }
+
+  .upload-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .upload-btn { padding: 8px 16px; border-radius: 8px; border: 1.5px dashed #9ca3af; background: white; cursor: pointer; font-size: 13px; font-weight: 600; color: #4f46e5; transition: all 0.2s; }
+  .upload-btn:hover { border-color: #4f46e5; background: #eef2ff; }
+  .file-name { font-size: 13px; color: #059669; font-weight: 600; }
+
+  .error-box { padding: 10px 14px; border-radius: 8px; background: #fef2f2; border: 1px solid #fca5a5; color: #dc2626; font-size: 13px; font-weight: 600; margin-bottom: 14px; display: none; }
+  .progress-box { padding: 12px 14px; border-radius: 8px; background: #eef2ff; border: 1px solid #c7d2fe; margin-bottom: 14px; display: none; }
+  .progress-box .text { font-size: 13px; font-weight: 600; color: #4338ca; }
+
+  .btn-primary { width: 100%; padding: 14px; border-radius: 10px; border: none; background: #4f46e5; color: white; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+  .btn-primary:hover { background: #4338ca; }
+  .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+  .btn-green { background: #059669; }
+  .btn-green:hover { background: #047857; }
+  .btn-green:disabled { background: #9ca3af; }
+  .btn-outline { width: 100%; padding: 10px; border-radius: 8px; border: 1.5px solid #d1d5db; background: white; color: #64748b; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .btn-outline:hover { background: #f8fafc; }
+
+  /* Steps indicator */
+  .steps { display: flex; align-items: center; gap: 0; margin-bottom: 20px; }
+  .step-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: white; }
+  .step-dot.active { background: #4f46e5; }
+  .step-dot.done { background: #059669; }
+  .step-dot.pending { background: #d1d5db; color: #9ca3af; }
+  .step-label { font-size: 13px; font-weight: 600; margin-left: 8px; }
+  .step-label.active { color: #1e293b; }
+  .step-label.pending { color: #9ca3af; }
+  .step-line { flex: 1; height: 2px; margin: 0 12px; }
+
+  /* Results */
+  .results { display: none; }
+  .summary-bar { background: #059669; padding: 16px 24px; color: white; border-radius: 12px 12px 0 0; }
+  .summary-bar h3 { font-size: 15px; font-weight: 700; }
+  .summary-bar p { font-size: 13px; margin-top: 4px; opacity: 0.9; }
+  .stats-row { display: flex; gap: 10px; padding: 14px 24px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .stat-badge { padding: 4px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+
+  .tabs { display: flex; border-bottom: 2px solid #e5e7eb; }
+  .tab-btn { padding: 12px 20px; border: none; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; color: #6b7280; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+  .tab-btn.active { font-weight: 700; color: #4f46e5; border-bottom-color: #4f46e5; }
+  .tab-content { padding: 20px 24px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Scenarios with checkboxes */
+  .scenario-card { display: flex; gap: 12px; padding: 14px 16px; border-radius: 10px; border: 1.5px solid #e5e7eb; margin-bottom: 8px; background: #fafbfc; cursor: pointer; user-select: none; transition: all 0.15s; }
+  .scenario-card:hover { border-color: #a5b4fc; }
+  .scenario-card.checked { border-color: #4f46e5; background: #eef2ff; }
+  .checkbox { width: 22px; height: 22px; min-width: 22px; border-radius: 4px; border: 2px solid #d1d5db; background: white; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all 0.15s; }
+  .checkbox.checked { border-color: #4f46e5; background: #4f46e5; }
+  .checkbox .check { color: white; font-size: 14px; font-weight: 700; display: none; }
+  .checkbox.checked .check { display: block; }
+  .scenario-num { color: #9ca3af; font-weight: 700; font-family: monospace; font-size: 12px; min-width: 24px; margin-top: 2px; }
+  .scenario-text { font-size: 13px; color: #1e293b; margin-bottom: 8px; line-height: 1.5; }
+  .badge { padding: 1px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; display: inline-block; margin-right: 4px; }
+
+  .select-actions { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
+  .select-btn { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .select-count { font-size: 12px; color: #64748b; margin-left: auto; }
+
+  .generate-section { margin-top: 20px; padding: 16px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+  .generate-info { font-size: 13px; color: #64748b; margin-bottom: 10px; }
+
+  .update-card { padding: 12px 14px; border-radius: 10px; border: 1px solid #e5e7eb; margin-bottom: 8px; background: #fafbfc; }
+  .update-id { padding: 2px 8px; border-radius: 4px; background: #4f46e5; color: white; font-size: 11px; font-weight: 700; font-family: monospace; }
+  .update-field { font-size: 13px; font-weight: 600; color: #1e293b; margin-left: 8px; }
+  .update-reason { font-size: 12px; color: #6b7280; line-height: 1.5; margin-top: 4px; }
+
+  .csv-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .csv-rows { font-size: 12px; color: #9ca3af; }
+  .btn-download { padding: 8px 18px; border-radius: 8px; border: none; background: #059669; color: white; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn-download:hover { background: #047857; }
+  .csv-preview { background: #1e293b; color: #d1d5db; padding: 16px; border-radius: 10px; font-size: 11px; line-height: 1.6; overflow: auto; max-height: 380px; font-family: monospace; white-space: pre-wrap; word-break: break-all; }
+
+  .empty-state { text-align: center; padding: 30px; color: #6b7280; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 14px; padding: 28px; width: 90%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: #64748b; margin-bottom: 16px; line-height: 1.5; }
+  .modal input { width: 100%; padding: 10px 12px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: monospace; outline: none; margin-bottom: 16px; }
+  .modal input:focus { border-color: #4f46e5; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-btn { padding: 9px 18px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .modal-btn.primary { background: #4f46e5; color: white; }
+  .modal-btn.primary:hover { background: #4338ca; }
+  .modal-btn.secondary { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+  @media (max-width: 640px) {
+    .header h1 { font-size: 18px; }
+    .card { padding: 18px; }
+    .tab-btn { padding: 10px 12px; font-size: 12px; }
+    .stats-row { gap: 6px; }
+    .stat-badge { font-size: 11px; padding: 3px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal">
+    <h3>🔑 Anthropic API Key</h3>
+    <p>Enter your Anthropic API key. It stays in your browser only and is sent directly to the Anthropic API — never stored on any server.</p>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-...">
+    <p style="font-size:11px; color:#94a3b8; margin-top:-10px; margin-bottom:16px;">Get your key at <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:#4f46e5;">console.anthropic.com</a></p>
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn primary" onclick="saveKey()">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <span style="font-size:28px">🧪</span>
+      <div>
+        <h1>QA Test Case Reviewer</h1>
+        <p>Step 1: Review & Select Scenarios → Step 2: Generate CSV</p>
+      </div>
+    </div>
+    <button class="api-key-btn" id="apiKeyBtn" onclick="openModal()">
+      <span id="keyIcon">🔑</span>
+      <span id="keyText">Set API Key</span>
+    </button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Step Indicator -->
+  <div class="steps">
+    <div class="step-dot active" id="step1Dot">1</div>
+    <span class="step-label active" id="step1Label">Review & Select</span>
+    <div class="step-line" id="stepLine" style="background:#d1d5db"></div>
+    <div class="step-dot pending" id="step2Dot">2</div>
+    <span class="step-label pending" id="step2Label">Generate CSV</span>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-title">📋 Test Case Input</div>
+
+    <div class="field">
+      <label>Feature Name *</label>
+      <input type="text" id="featureName" placeholder="e.g., User Authentication Module">
+    </div>
+
+    <div class="field">
+      <label>User Story / Requirement *</label>
+      <textarea id="userStory" rows="5" placeholder="Paste your user story or requirement details here..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Assumptions / Constraints <span class="opt">(Optional)</span></label>
+      <textarea id="assumptions" rows="3" placeholder="e.g., roles, environments, data constraints..."></textarea>
+    </div>
+
+    <div class="field" style="margin-bottom:20px">
+      <label>Test Case CSV *</label>
+      <div class="upload-row">
+        <button class="upload-btn" onclick="document.getElementById('fileInput').click()">📁 Upload CSV File</button>
+        <span class="file-name" id="fileName"></span>
+      </div>
+      <input type="file" id="fileInput" accept=".csv,.txt" style="display:none" onchange="handleFile(event)">
+      <textarea id="csvContent" rows="6" class="mono" placeholder="Or paste your CSV content directly here..." oninput="document.getElementById('fileName').textContent=''"></textarea>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+    <div class="progress-box" id="progressBox"><div class="text" id="progressText"></div></div>
+
+    <button class="btn-primary" id="reviewBtn" onclick="doReview()">🔍 Step 1: Review Test Cases & Find Missing Scenarios</button>
+    <button class="btn-outline" id="resetBtn" style="display:none" onclick="resetAll()">🔄 Start New Review</button>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="summary-bar">
+      <h3>✅ Review Complete</h3>
+      <p id="summaryText"></p>
+    </div>
+
+    <div class="stats-row">
+      <span class="stat-badge" style="background:#fef2f2;color:#dc2626" id="statMissing"></span>
+      <span class="stat-badge" style="background:#eef2ff;color:#4f46e5" id="statUpdated"></span>
+      <span class="stat-badge" style="background:#dbeafe;color:#1d4ed8" id="statSelected"></span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="missing" onclick="switchTab('missing',this)">🔴 Missing Scenarios</button>
+      <button class="tab-btn" data-tab="updates" onclick="switchTab('updates',this)">✏️ Updated Test Cases</button>
+      <button class="tab-btn" data-tab="csv" id="csvTabBtn" style="display:none" onclick="switchTab('csv',this)">📄 Updated CSV</button>
+    </div>
+
+    <div class="tab-content">
+      <div class="tab-panel active" id="panel-missing"></div>
+      <div class="tab-panel" id="panel-updates"></div>
+      <div class="tab-panel" id="panel-csv"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var apiKey = '';
+var analysisData = null;
+var selectedIndexes = [];
+var csvOutput = '';
+var csvFileName = '';
+
+// ---- API KEY ----
+function openModal() {
+  document.getElementById('apiModal').classList.add('show');
+  document.getElementById('apiKeyInput').value = apiKey;
+  document.getElementById('apiKeyInput').focus();
+}
+function closeModal() { document.getElementById('apiModal').classList.remove('show'); }
+function saveKey() {
+  var k = document.getElementById('apiKeyInput').value.trim();
+  if (k) {
+    apiKey = k;
+    document.getElementById('apiKeyBtn').classList.add('set');
+    document.getElementById('keyIcon').textContent = '✅';
+    document.getElementById('keyText').textContent = 'Key Set';
+  }
+  closeModal();
+}
+
+// ---- FILE UPLOAD ----
+function handleFile(e) {
+  var f = e.target.files[0];
+  if (!f) return;
+  csvFileName = f.name;
+  document.getElementById('fileName').textContent = '✓ ' + f.name;
+  var r = new FileReader();
+  r.onload = function(ev) { document.getElementById('csvContent').value = ev.target.result; };
+  r.readAsText(f);
+}
+
+// ---- HELPERS ----
+function showError(msg) { var b = document.getElementById('errorBox'); b.textContent = '⚠️ ' + msg; b.style.display = 'block'; }
+function hideError() { document.getElementById('errorBox').style.display = 'none'; }
+function showProgress(msg) { var b = document.getElementById('progressBox'); document.getElementById('progressText').textContent = '⏳ ' + msg; b.style.display = 'block'; }
+function hideProgress() { document.getElementById('progressBox').style.display = 'none'; }
+
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function updateSteps(phase) {
+  var d1 = document.getElementById('step1Dot');
+  var d2 = document.getElementById('step2Dot');
+  var l1 = document.getElementById('step1Label');
+  var l2 = document.getElementById('step2Label');
+  var line = document.getElementById('stepLine');
+  if (phase === 'review') {
+    d1.className = 'step-dot active'; d1.textContent = '1';
+    d2.className = 'step-dot pending'; d2.textContent = '2';
+    l1.className = 'step-label active'; l2.className = 'step-label pending';
+    line.style.background = '#d1d5db';
+  } else if (phase === 'select') {
+    d1.className = 'step-dot done'; d1.textContent = '✓';
+    d2.className = 'step-dot active'; d2.textContent = '2';
+    l1.className = 'step-label active'; l2.className = 'step-label active';
+    line.style.background = '#059669';
+  } else {
+    d1.className = 'step-dot done'; d1.textContent = '✓';
+    d2.className = 'step-dot done'; d2.textContent = '✓';
+    l1.className = 'step-label active'; l2.className = 'step-label active';
+    line.style.background = '#059669';
+  }
+}
+
+function updateStats() {
+  var ms = analysisData && analysisData.missingScenarios ? analysisData.missingScenarios.length : 0;
+  var ut = analysisData && analysisData.updatedTestCases ? analysisData.updatedTestCases.length : 0;
+  document.getElementById('statMissing').textContent = '🔴 ' + ms + ' Missing';
+  document.getElementById('statUpdated').textContent = '✏️ ' + ut + ' Updated';
+  document.getElementById('statSelected').textContent = '☑️ ' + selectedIndexes.length + ' Selected';
+}
+
+function isSelected(idx) {
+  for (var i = 0; i < selectedIndexes.length; i++) { if (selectedIndexes[i] === idx) return true; }
+  return false;
+}
+
+function toggleScenario(idx) {
+  var newArr = [];
+  var found = false;
+  for (var i = 0; i < selectedIndexes.length; i++) {
+    if (selectedIndexes[i] === idx) found = true;
+    else newArr.push(selectedIndexes[i]);
+  }
+  if (!found) newArr.push(idx);
+  selectedIndexes = newArr;
+  renderMissing();
+  updateStats();
+}
+
+function selectAllScenarios() {
+  selectedIndexes = [];
+  if (analysisData && analysisData.missingScenarios) {
+    for (var i = 0; i < analysisData.missingScenarios.length; i++) selectedIndexes.push(i);
+  }
+  renderMissing();
+  updateStats();
+}
+
+function deselectAllScenarios() {
+  selectedIndexes = [];
+  renderMissing();
+  updateStats();
+}
+
+function getPriBadge(p) {
+  var colors = { High: '#dc2626', Medium: '#b45309', Low: '#059669' };
+  var bgs = { High: '#fee2e2', Medium: '#fef3c7', Low: '#d1fae5' };
+  var bds = { High: '#fca5a5', Medium: '#fcd34d', Low: '#6ee7b7' };
+  var c = colors[p] || '#666'; var bg = bgs[p] || '#f1f5f9'; var bd = bds[p] || '#e2e8f0';
+  return '<span class="badge" style="color:' + c + ';background:' + bg + ';border:1px solid ' + bd + '">' + esc(p) + '</span>';
+}
+
+function getTypeBadge(t) {
+  var colors = { Negative: '#ef4444', Edge: '#d97706', Boundary: '#7c3aed', Security: '#dc2626', Performance: '#2563eb' };
+  var c = colors[t] || '#666';
+  return '<span class="badge" style="color:' + c + ';background:' + c + '12;border:1px solid ' + c + '30;border-radius:4px">' + esc(t) + '</span>';
+}
+
+// ---- RENDER MISSING ----
+function renderMissing() {
+  var el = document.getElementById('panel-missing');
+  if (!analysisData || !analysisData.missingScenarios || analysisData.missingScenarios.length === 0) {
+    el.innerHTML = '<div class="empty-state">No missing scenarios found — great coverage! 🎉</div>' +
+      '<div class="generate-section"><div class="generate-info">Only test case improvements will be applied to the CSV.</div>' +
+      '<button class="btn-primary btn-green" id="genBtn2" onclick="generateCSV()">📄 Step 2: Generate Updated CSV</button></div>';
+    return;
+  }
+
+  var html = '';
+  html += '<div class="select-actions">';
+  html += '<button class="select-btn" style="border:1.5px solid #4f46e5;background:#eef2ff;color:#4f46e5" onclick="selectAllScenarios()">☑️ Select All</button>';
+  html += '<button class="select-btn" style="border:1.5px solid #d1d5db;background:white;color:#64748b" onclick="deselectAllScenarios()">☐ Deselect All</button>';
+  html += '<span class="select-count">' + selectedIndexes.length + ' of ' + analysisData.missingScenarios.length + ' selected</span>';
+  html += '</div>';
+
+  for (var i = 0; i < analysisData.missingScenarios.length; i++) {
+    var s = analysisData.missingScenarios[i];
+    var checked = isSelected(i);
+    html += '<div class="scenario-card' + (checked ? ' checked' : '') + '" onclick="toggleScenario(' + i + ')">';
+    html += '<div class="checkbox' + (checked ? ' checked' : '') + '"><span class="check">✓</span></div>';
+    html += '<span class="scenario-num">#' + (i + 1) + '</span>';
+    html += '<div style="flex:1"><div class="scenario-text">' + esc(s.scenario) + '</div>';
+    html += '<div>' + getPriBadge(s.priority) + getTypeBadge(s.type) + '</div></div></div>';
+  }
+
+  var selMsg = selectedIndexes.length > 0
+    ? '✅ ' + selectedIndexes.length + ' scenario(s) selected. Test case improvements will also be applied.'
+    : 'ℹ️ No scenarios selected. Only test case improvements will be applied to the CSV.';
+  html += '<div class="generate-section"><div class="generate-info">' + selMsg + '</div>';
+  html += '<button class="btn-primary btn-green" id="genBtn" onclick="generateCSV()">📄 Step 2: Generate Updated CSV</button></div>';
+
+  el.innerHTML = html;
+}
+
+// ---- RENDER UPDATES ----
+function renderUpdates() {
+  var el = document.getElementById('panel-updates');
+  if (!analysisData || !analysisData.updatedTestCases || analysisData.updatedTestCases.length === 0) {
+    el.innerHTML = '<div class="empty-state">All test cases already in good shape! ✨</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < analysisData.updatedTestCases.length; i++) {
+    var u = analysisData.updatedTestCases[i];
+    html += '<div class="update-card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">';
+    html += '<span class="update-id">' + esc(String(u.id)) + '</span>';
+    html += '<span class="update-field">' + esc(u.field) + '</span></div>';
+    html += '<div class="update-reason">' + esc(u.reason) + '</div></div>';
+  }
+  el.innerHTML = html;
+}
+
+// ---- RENDER CSV ----
+function renderCSV() {
+  var el = document.getElementById('panel-csv');
+  if (!csvOutput) {
+    el.innerHTML = '<div class="empty-state">⏳ Generating corrected CSV... please wait.</div>';
+    return;
+  }
+  var rows = csvOutput.split('\n').length;
+  var html = '<div class="csv-header"><span class="csv-rows">' + rows + ' rows</span>';
+  html += '<button class="btn-download" onclick="downloadCSV()">⬇ Download Updated CSV</button></div>';
+  html += '<pre class="csv-preview">' + esc(csvOutput) + '</pre>';
+  el.innerHTML = html;
+}
+
+// ---- TABS ----
+function switchTab(name, btn) {
+  var tabs = document.querySelectorAll('.tab-btn');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  btn.classList.add('active');
+  var panels = document.querySelectorAll('.tab-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].classList.remove('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+// ---- API CALL ----
+async function callAI(sys, msg) {
+  var res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 16000,
+      system: sys,
+      messages: [{ role: 'user', content: msg }]
+    })
+  });
+  var data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  var text = '';
+  for (var i = 0; i < (data.content || []).length; i++) {
+    if (data.content[i].type === 'text') text += data.content[i].text;
+  }
+  return text;
+}
+
+// ---- STEP 1: REVIEW ----
+async function doReview() {
+  var fn = document.getElementById('featureName').value.trim();
+  var us = document.getElementById('userStory').value.trim();
+  var as = document.getElementById('assumptions').value.trim();
+  var csv = document.getElementById('csvContent').value.trim();
+
+  hideError();
+  if (!fn || !us || !csv) { showError('Please fill in Feature Name, User Story, and CSV content.'); return; }
+  if (!apiKey) { showError('Please set your API key first (click the key button in header).'); openModal(); return; }
+
+  document.getElementById('reviewBtn').disabled = true;
+  showProgress('Analyzing test cases and finding missing scenarios...');
+  document.getElementById('results').style.display = 'none';
+  analysisData = null;
+  csvOutput = '';
+  selectedIndexes = [];
+
+  var ctx = 'Feature: ' + fn + '\n\nUser Story:\n' + us;
+  if (as) ctx += '\n\nAssumptions:\n' + as;
+  ctx += '\n\nCSV:\n' + csv;
+  ctx += '\n\nIMPORTANT: Before flagging any missing scenario, thoroughly read EVERY step and expected result in EVERY test case row. If a scenario is already covered as a step or expected result inside ANY test case, do NOT flag it as missing.';
+
+  var ANALYSIS_PROMPT = "You are a Senior QA Lead reviewing TFS test cases. BEFORE identifying missing scenarios, you MUST follow this process:\n\nSTEP 1 - DEEP READ: Read EVERY single test case row thoroughly. For each test case, read the Title, ALL Steps (Step 1, Step 2, Step 3... etc.), ALL Expected Results, and any Description or Preconditions. Build a mental map of EVERYTHING that is already covered across ALL test cases.\n\nSTEP 2 - CROSS-CHECK: Before flagging any scenario as missing, search through ALL test case steps and expected results across ALL rows. A scenario is NOT missing if it is covered as a step, sub-step, expected result, or precondition in ANY test case — even if it appears inside a different test case than expected. Also check if the scenario is implicitly covered by a combination of steps across multiple test cases.\n\nSTEP 3 - ONLY FLAG TRULY MISSING: Only flag a scenario as missing if after exhaustive cross-checking you confirm it is NOT covered anywhere — not in any title, not in any step, not in any expected result, not in any description, not in any precondition across ALL test cases.\n\nSTEP 4 - REVIEW QUALITY: For updatedTestCases, identify ONLY test cases with genuinely vague, unmeasurable, or incomplete steps/expected results. Do not flag a test case for update if it is already clear and testable.\n\nCRITICAL RULES FOR MISSING SCENARIOS:\n- Do NOT flag a scenario as missing if it is covered as a step inside another test case\n- Do NOT flag a scenario as missing if the expected result of another test case implicitly covers it\n- Do NOT flag duplicate or overlapping scenarios\n- Only flag HIGH-VALUE missing scenarios that represent real testing gaps\n- Prefer fewer, truly critical missing scenarios over a long list of marginally useful ones\n\nRespond ONLY with valid JSON (no markdown, no code blocks):\n{\"missingScenarios\":[{\"scenario\":\"desc\",\"priority\":\"High\",\"type\":\"Negative\"}],\"updatedTestCases\":[{\"id\":\"TC ID\",\"field\":\"what changed\",\"reason\":\"why\"}],\"summary\":\"Brief assessment including how many test cases were reviewed and overall coverage quality\"}\n\npriority: High/Medium/Low. type: Negative/Edge/Boundary/Security/Performance.";
+
+  try {
+    var raw = await callAI(ANALYSIS_PROMPT, ctx);
+    var clean = raw.replace(/```json/g, '').replace(/```/g, '').trim();
+    try { analysisData = JSON.parse(clean); }
+    catch (e1) {
+      var match = clean.match(/\{[\s\S]*\}/);
+      if (match) analysisData = JSON.parse(match[0]);
+      else throw new Error('Could not parse AI response. Please try again.');
+    }
+
+    // Select all by default
+    selectedIndexes = [];
+    if (analysisData.missingScenarios) {
+      for (var i = 0; i < analysisData.missingScenarios.length; i++) selectedIndexes.push(i);
+    }
+
+    document.getElementById('summaryText').textContent = analysisData.summary || '';
+    updateStats();
+    renderMissing();
+    renderUpdates();
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('resetBtn').style.display = 'block';
+    document.getElementById('reviewBtn').disabled = true;
+    document.getElementById('csvTabBtn').style.display = 'none';
+    updateSteps('select');
+    hideProgress();
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    showError(err.message || 'Error occurred during review.');
+    hideProgress();
+    document.getElementById('reviewBtn').disabled = false;
+  }
+}
+
+// ---- STEP 2: GENERATE CSV ----
+async function generateCSV() {
+  if (!analysisData) return;
+  var genBtn = document.getElementById('genBtn') || document.getElementById('genBtn2');
+  if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ Generating CSV...'; }
+  hideError();
+  csvOutput = '';
+
+  var selectedScenarios = [];
+  if (analysisData.missingScenarios) {
+    for (var i = 0; i < analysisData.missingScenarios.length; i++) {
+      if (isSelected(i)) selectedScenarios.push(analysisData.missingScenarios[i]);
+    }
+  }
+
+  var fn = document.getElementById('featureName').value.trim();
+  var us = document.getElementById('userStory').value.trim();
+  var as = document.getElementById('assumptions').value.trim();
+  var csv = document.getElementById('csvContent').value.trim();
+
+  var ctx = 'Feature: ' + fn + '\n\nUser Story:\n' + us;
+  if (as) ctx += '\n\nAssumptions:\n' + as;
+  ctx += '\n\nOriginal CSV:\n' + csv;
+  ctx += '\n\nTest case improvements to apply:\n' + JSON.stringify(analysisData.updatedTestCases || []);
+
+  if (selectedScenarios.length > 0) {
+    ctx += '\n\nAdd ONLY these selected missing scenarios as new rows with blank ID column:\n' + JSON.stringify(selectedScenarios);
+  } else {
+    ctx += '\n\nNo new missing scenarios to add. Only apply the test case improvements above.';
+  }
+  ctx += '\n\nOutput ONLY the corrected raw CSV starting from the header row. No markdown, no explanation.';
+
+  var CSV_PROMPT = "You are a Senior QA Lead. Output ONLY the corrected CSV. No markdown, no code blocks, no backticks, no explanation. Just raw CSV starting from header row.\n\nRules:\n- DO NOT change Test Case IDs\n- DO NOT delete or reorder rows\n- DO NOT rename columns\n- For NEW missing scenarios, add them as new rows with the ID column LEFT BLANK\n- Replace vague terms with specific, observable, measurable outcomes\n- Only add missing scenario rows that are TRULY not covered anywhere in the existing test cases\n- Preserve the exact CSV column structure from the original";
+
+  try {
+    var csvRaw = await callAI(CSV_PROMPT, ctx);
+    csvOutput = csvRaw.replace(/```csv/g, '').replace(/```/g, '').trim();
+    renderCSV();
+    document.getElementById('csvTabBtn').style.display = 'inline-block';
+    switchTab('csv', document.getElementById('csvTabBtn'));
+    updateSteps('done');
+  } catch (err) {
+    showError(err.message || 'Error generating CSV.');
+  }
+  if (genBtn) { genBtn.disabled = false; genBtn.textContent = '📄 Step 2: Generate Updated CSV'; }
+}
+
+// ---- DOWNLOAD ----
+function downloadCSV() {
+  if (!csvOutput) return;
+  var blob = new Blob([csvOutput], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = csvFileName ? 'reviewed_' + csvFileName : 'reviewed_testcases.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ---- RESET ----
+function resetAll() {
+  analysisData = null;
+  csvOutput = '';
+  selectedIndexes = [];
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('resetBtn').style.display = 'none';
+  document.getElementById('reviewBtn').disabled = false;
+  document.getElementById('csvTabBtn').style.display = 'none';
+  updateSteps('review');
+  hideError();
+  hideProgress();
+}
+
+// ---- KEYBOARD SHORTCUT ----
+document.addEventListener('keydown', function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') doReview();
+});
+</script>
+</body>
+</html>
